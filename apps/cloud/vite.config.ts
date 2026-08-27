@@ -87,7 +87,6 @@ export default defineConfig(async (configEnv) => {
           manualChunks: {
             react: ["react", "react-dom", "react-router-dom"],
             "@emotion": ["@emotion/react"],
-            "@illa-design": ["@illa-design/react"],
             "lodash-lib": ["lodash-es"],
           },
         },
