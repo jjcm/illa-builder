@@ -22,7 +22,7 @@ import {
   koKR,
   zhCN,
 } from "@illa-design/react"
-import { illaCodeMirrorTooltipStyle } from "@/components/CodeEditor/CodeMirror/theme"
+import { illaCodeMirrorTooltipStyle } from "@/components/CodeEditor/CodeMirror/tooltipStyle"
 import { getIsILLAProductMode } from "@/redux/config/configSelector"
 import { ILLARoute } from "@/router"
 import { globalStyle } from "./style"

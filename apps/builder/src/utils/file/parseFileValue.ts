@@ -5,19 +5,17 @@ import {
   WORD_FILE_TYPE_RULES,
   matchRules,
 } from "@illa-public/utils"
-import { extractRawText } from "mammoth"
-import { GlobalWorkerOptions, PDFDocumentProxy, getDocument } from "pdfjs-dist"
-import pdfWorker from "pdfjs-dist/build/pdf.worker.js?url"
-import { read, utils } from "xlsx"
-
-GlobalWorkerOptions.workerSrc = pdfWorker
+import type { PDFDocumentProxy } from "pdfjs-dist"
 
 const C_MAP_URL = "https://unpkg.com/pdfjs-dist@2.16.105/cmaps/"
 
-export const handleParseSheets = (
+export const handleParseSheets = async (
   data: any,
   type: "base64" | "buffer" | "string" = "base64",
 ) => {
+  // The spreadsheet parser is heavy and only needed when a sheet is uploaded,
+  // so it is loaded on demand instead of riding on the first-load bundle.
+  const { read, utils } = await import("xlsx")
   let res = {}
   const f = read(data, { type })
   const sheetNames = f.SheetNames
@@ -35,6 +33,13 @@ export const handleParseSheets = (
 }
 
 export const handleParsePdf = async (source: ArrayBuffer) => {
+  // Same on-demand treatment for the PDF engine and its worker.
+  const [{ GlobalWorkerOptions, getDocument }, { default: pdfWorker }] =
+    await Promise.all([
+      import("pdfjs-dist"),
+      import("pdfjs-dist/build/pdf.worker.js?url"),
+    ])
+  GlobalWorkerOptions.workerSrc = pdfWorker
   const getPageText = async (pdf: PDFDocumentProxy, pageNo: number) => {
     const page = await pdf.getPage(pageNo)
     const tokenizedText = await page.getTextContent()
@@ -69,6 +74,7 @@ export const handleParsePdf = async (source: ArrayBuffer) => {
 }
 
 export const handleParseDoc = async (source: ArrayBuffer) => {
+  const { extractRawText } = await import("mammoth")
   const res = (await extractRawText({ arrayBuffer: source })).value
   return res === "\n\n" ? "" : res
 }

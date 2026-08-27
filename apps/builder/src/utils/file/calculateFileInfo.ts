@@ -1,4 +1,3 @@
-import XLSX from "xlsx"
 import { createMessage, isArray, isObject } from "@illa-design/react"
 import i18n from "@/i18n/config"
 import { fetchDownloadFileFromURL } from "@/services/action"
@@ -102,7 +101,10 @@ export const getContentTypeByFileExtension = (extension: string) => {
   )
 }
 
-export const downloadExcelFile = (data: any, contentType: string) => {
+export const downloadExcelFile = async (data: any, contentType: string) => {
+  // The spreadsheet writer is heavy and only needed when a user exports a
+  // sheet, so it is loaded on demand instead of riding on the entry bundle.
+  const XLSX = await import("xlsx")
   const bookType =
     contentType ===
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

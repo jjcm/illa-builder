@@ -171,7 +171,7 @@ export const setRouter = (params: { pagePath: string; viewPath?: string }) => {
   }
 }
 
-export const downloadFile = (params: {
+export const downloadFile = async (params: {
   fileType: string
   fileName: string
   data: unknown
@@ -219,7 +219,7 @@ export const downloadFile = (params: {
         case "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
           {
             formattedDownloadData = new Blob(
-              [downloadExcelFile(data, contentType)],
+              [await downloadExcelFile(data, contentType)],
               {
                 type: "application/octet-stream",
               },
