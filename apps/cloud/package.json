@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --strictPort --force",
-    "build-self": "tsc && vite build",
+    "build-self": "tsc && vite build && node ../../scripts/precompress.mjs dist",
     "preview": "vite preview",
     "lint": "eslint \"./src/**/**.{ts,tsx}\" --config \".eslintrc.cjs\"",
     "lint:fix": "eslint --fix \"./src/**/**.{ts,tsx}\" --config \".eslintrc.cjs\"",
