@@ -1,91 +1,40 @@
-import i18n from "i18next"
+import i18n, { BackendModule, ReadCallback } from "i18next"
 import LanguageDetector from "i18next-browser-languagedetector"
 import { initReactI18next } from "react-i18next"
-import csCZ from "./locale/cs-CZ.json"
-import daDK from "./locale/da-DK.json"
-import deDE from "./locale/de-DE.json"
-import elGR from "./locale/el-GR.json"
 import enUS from "./locale/en-US.json"
-import esES from "./locale/es-ES.json"
-import fiFI from "./locale/fi-FI.json"
-import frFR from "./locale/fr-FR.json"
-import itIT from "./locale/it-IT.json"
-import jaJP from "./locale/ja-JP.json"
-import koKR from "./locale/ko-KR.json"
-import nlNL from "./locale/nl-NL.json"
-import noNO from "./locale/no-NO.json"
-import plPL from "./locale/pl-PL.json"
-import ptPT from "./locale/pt-PT.json"
-import roRO from "./locale/ro-RO.json"
-import ruRU from "./locale/ru-RU.json"
-import svSE from "./locale/sv-SE.json"
-import ukUA from "./locale/uk-UA.json"
-import zhCN from "./locale/zh-CN.json"
+
+// Only the default locale ships with the entry bundle. Every other catalog is
+// code-split and fetched on demand, so one language does not cost twenty
+// downloads on the boot path.
+const LOCALE_LOADERS: Record<string, () => Promise<{ default: object }>> = {
+  "zh-CN": () => import("./locale/zh-CN.json"),
+  "ja-JP": () => import("./locale/ja-JP.json"),
+  "ko-KR": () => import("./locale/ko-KR.json"),
+  "cs-CZ": () => import("./locale/cs-CZ.json"),
+  "da-DK": () => import("./locale/da-DK.json"),
+  "de-DE": () => import("./locale/de-DE.json"),
+  "el-GR": () => import("./locale/el-GR.json"),
+  "es-ES": () => import("./locale/es-ES.json"),
+  "fi-FI": () => import("./locale/fi-FI.json"),
+  "fr-FR": () => import("./locale/fr-FR.json"),
+  "it-IT": () => import("./locale/it-IT.json"),
+  "nl-NL": () => import("./locale/nl-NL.json"),
+  "no-NO": () => import("./locale/no-NO.json"),
+  "pl-PL": () => import("./locale/pl-PL.json"),
+  "pt-PT": () => import("./locale/pt-PT.json"),
+  "ru-RU": () => import("./locale/ru-RU.json"),
+  "ro-RO": () => import("./locale/ro-RO.json"),
+  "sv-SE": () => import("./locale/sv-SE.json"),
+  "uk-UA": () => import("./locale/uk-UA.json"),
+}
 
 export const resources = {
   "en-US": {
     translation: enUS,
   },
-  "zh-CN": {
-    translation: zhCN,
-  },
-  "ja-JP": {
-    translation: jaJP,
-  },
-  "ko-KR": {
-    translation: koKR,
-  },
-  "cs-CZ": {
-    translation: csCZ,
-  },
-  "da-DK": {
-    translation: daDK,
-  },
-  "de-DE": {
-    translation: deDE,
-  },
-  "el-GR": {
-    translation: elGR,
-  },
-  "es-ES": {
-    translation: esES,
-  },
-  "fi-FI": {
-    translation: fiFI,
-  },
-  "fr-FR": {
-    translation: frFR,
-  },
-  "it-IT": {
-    translation: itIT,
-  },
-  "nl-NL": {
-    translation: nlNL,
-  },
-  "no-NO": {
-    translation: noNO,
-  },
-  "pl-PL": {
-    translation: plPL,
-  },
-  "pt-PT": {
-    translation: ptPT,
-  },
-  "ru-RU": {
-    translation: ruRU,
-  },
-  "ro-RO": {
-    translation: roRO,
-  },
-  "sv-SE": {
-    translation: svSE,
-  },
-  "uk-UA": {
-    translation: ukUA,
-  },
 } as const
 
-export const languageKeys = Object.keys(resources)
+export const languageKeys = ["en-US", ...Object.keys(LOCALE_LOADERS)]
 
 export const formatLanguage = (code: string) => {
   if (code) {
@@ -102,8 +51,24 @@ export const formatLanguage = (code: string) => {
   return "en-US"
 }
 
+const lazyLocaleBackend: BackendModule = {
+  type: "backend",
+  init: () => {},
+  read: (language: string, _namespace: string, callback: ReadCallback) => {
+    const loader = LOCALE_LOADERS[language]
+    if (!loader) {
+      callback(null, enUS)
+      return
+    }
+    loader()
+      .then((module) => callback(null, module.default))
+      .catch((error) => callback(error, null))
+  },
+}
+
 i18n
   .use(LanguageDetector)
+  .use(lazyLocaleBackend)
   .use(initReactI18next)
   .init({
     fallbackLng: (code) => {
@@ -114,12 +79,19 @@ i18n
     interpolation: {
       escapeValue: false, // not needed for react as it escapes by default
     },
+    // en-US is bundled; other catalogs come from the lazy backend.
+    partialBundledLanguages: true,
     resources,
     returnNull: false,
     detection: {},
+    react: {
+      // Never suspend on catalog loads: render with the bundled fallback and
+      // re-render when the requested catalog arrives.
+      useSuspense: false,
+    },
   })
 
-export const LANG_OPTIONS = Object.keys(resources).map((key) => {
+export const LANG_OPTIONS = languageKeys.map((key) => {
   return {
     label: i18n.t(`language.${key}`),
     value: key,
